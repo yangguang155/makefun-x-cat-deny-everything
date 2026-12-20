@@ -11,12 +11,25 @@ created it falls back to the current directory.
 """
 import os
 import shutil
+import struct
 import sys
+
+
+def check_png(path: str) -> None:
+    """Fail loudly unless the shipped asset is a 1024x1024 PNG."""
+    with open(path, "rb") as fh:
+        header = fh.read(24)
+    if len(header) < 24 or header[:8] != b"\x89PNG\r\n\x1a\n":
+        raise SystemExit(f"{path} is not a PNG")
+    width, height = struct.unpack(">II", header[16:24])
+    if (width, height) != (1024, 1024):
+        raise SystemExit(f"{path} is {width}x{height}, gate wants 1024x1024")
 
 
 def main() -> int:
     here = os.path.dirname(os.path.abspath(__file__))
     src = os.path.join(here, "entry.png")
+    check_png(src)
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     try:
         os.makedirs(out_dir, exist_ok=True)
